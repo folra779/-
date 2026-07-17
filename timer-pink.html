@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计时器</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+            background: #FDF5F0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .timer-container {
+            text-align: center;
+            padding: 45px 65px;
+            border-radius: 28px;
+            background: #FDF5F0;
+            box-shadow: 0 6px 24px rgba(212, 112, 138, 0.1);
+            min-width: 320px;
+        }
+
+        .timer-display {
+            font-size: 4rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 35px;
+            font-variant-numeric: tabular-nums;
+            color: #D4708A;
+        }
+
+        .controls {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 14px 36px;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 100px;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .btn-left {
+            background: #9CB89C;
+            color: #fff;
+        }
+
+        .btn-left:hover {
+            background: #8CAF8C;
+            transform: translateY(-1px);
+        }
+
+        .btn-right {
+            background: #D4708A;
+            color: #fff;
+        }
+
+        .btn-right:hover {
+            background: #C4607A;
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .stats {
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 1px solid #F0D0D0;
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #D4708A;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #9CB89C;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="timer-container">
+        <div class="timer-display" id="timer">00:00:00</div>
+        
+        <div class="controls">
+            <button class="btn btn-left" id="leftBtn">开始</button>
+            <button class="btn btn-right" id="rightBtn">暂停</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">次数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="totalTime">00:00:00</div>
+                <div class="stat-label">总时长</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let seconds = 0;
+        let interval = null;
+        let isRunning = false;
+
+        const timerDisplay = document.getElementById('timer');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const totalCountEl = document.getElementById('totalCount');
+        const totalTimeEl = document.getElementById('totalTime');
+
+        const STORAGE_KEY = 'timer_stats';
+
+        function formatTime(totalSeconds) {
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+            
+            return [
+                hours.toString().padStart(2, '0'),
+                minutes.toString().padStart(2, '0'),
+                secs.toString().padStart(2, '0')
+            ].join(':');
+        }
+
+        function updateDisplay() {
+            timerDisplay.textContent = formatTime(seconds);
+        }
+
+        function loadStats() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : { count: 0, totalSeconds: 0 };
+        }
+
+        function saveStats(count, totalSeconds) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ count, totalSeconds }));
+        }
+
+        function updateStats() {
+            const stats = loadStats();
+            totalCountEl.textContent = stats.count;
+            totalTimeEl.textContent = formatTime(stats.totalSeconds);
+        }
+
+        function addRecord(duration) {
+            const stats = loadStats();
+            stats.count += 1;
+            stats.totalSeconds += duration;
+            saveStats(stats.count, stats.totalSeconds);
+            updateStats();
+        }
+
+        function startTimer() {
+            isRunning = true;
+            interval = setInterval(() => {
+                seconds++;
+                updateDisplay();
+            }, 1000);
+            leftBtn.textContent = '暂停';
+            rightBtn.textContent = '结束';
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(interval);
+            interval = null;
+            leftBtn.textContent = '继续';
+            rightBtn.textContent = '结束';
+        }
+
+        function resetTimer() {
+            if (seconds > 0) {
+                addRecord(seconds);
+            }
+            isRunning = false;
+            clearInterval(interval);
+            interval = null;
+            seconds = 0;
+            updateDisplay();
+            leftBtn.textContent = '开始';
+            rightBtn.textContent = '暂停';
+        }
+
+        leftBtn.addEventListener('click', () => {
+            const text = leftBtn.textContent;
+            if (text === '开始') {
+                startTimer();
+            } else if (text === '暂停') {
+                pauseTimer();
+            } else if (text === '继续') {
+                startTimer();
+            }
+        });
+
+        rightBtn.addEventListener('click', () => {
+            if (rightBtn.textContent === '结束') {
+                resetTimer();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                leftBtn.click();
+            } else if (e.code === 'Escape') {
+                if (rightBtn.textContent === '结束') {
+                    rightBtn.click();
+                }
+            }
+        });
+
+        updateDisplay();
+        updateStats();
+    </script>
+</body>
+</html>
